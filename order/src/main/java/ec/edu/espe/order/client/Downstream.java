@@ -1,7 +1,9 @@
 package ec.edu.espe.order.client;
 
 import ec.edu.espe.order.exception.BussinessException;
+import ec.edu.espe.order.security.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -64,9 +66,9 @@ final class Downstream {
         HttpServletRequest current =
                 ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
         headers.set(HttpHeaders.AUTHORIZATION, current.getHeader(HttpHeaders.AUTHORIZATION));
-        String requestId = current.getHeader("X-Request-Id");
+        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
         if (requestId != null) {
-            headers.set("X-Request-Id", requestId.substring(0, Math.min(64, requestId.length())));
+            headers.set(RequestIdFilter.HEADER, requestId);
         }
     }
 
