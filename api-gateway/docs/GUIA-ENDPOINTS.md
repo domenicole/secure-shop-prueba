@@ -42,7 +42,7 @@ Busca los productos por sus SKU `PROD-001` a `PROD-005`, por ejemplo `PROD-001` 
 | GET | `/auth/login` | `200` y el HTML de React |
 | GET | `/api/v1/health` | `200` de usuarios |
 | GET | `/api/v1/health/products` | `200` de productos |
-| GET | `/api/v1/orders?page=0&size=5` | `200` y una respuesta paginada de pedidos |
+| GET | `/api/v1/health/orders` | `200` de pedidos |
 | GET | `/api/v1/inexistente` | `404` |
 
 ## 3. Iniciar sesión y copiar el token
@@ -120,6 +120,7 @@ Envía el token Bearer también a FastAPI. Usa la barra final de las rutas de co
 | POST | `/api/v1/products/` | `201` para ADMIN u OPERADOR |
 | POST | `/api/v1/categories/` | `201` para ADMIN u OPERADOR |
 | POST | `/api/v1/product-categories/` | `201` para una relación nueva, como ADMIN u OPERADOR |
+| POST | `/api/v1/products/stock/adjust` | `204` como ADMIN u OPERADOR, con `{"items":[{"product_id":"{{product_id}}","delta":-1}]}` |
 
 Ejemplo para crear un producto. Usa un SKU distinto en cada ejecución.
 
@@ -139,7 +140,7 @@ Prueba también `GET /api/v1/products/` sin token y espera `401`. Con la cuenta 
 
 ## 6. Probar pedidos
 
-Pedidos empieza vacío tras reiniciar su base. El servicio local actual permite listar y crear pedidos sin autenticación. Para crear uno, envía **POST `{{base_url}}/api/v1/orders`** con el UUID del usuario y los datos de un producto obtenido en el paso anterior.
+Pedidos exige el token Bearer. ADMIN y OPERADOR gestionan cualquier pedido; CLIENTE solo los suyos. Para crear uno, envía **POST `{{base_url}}/api/v1/orders`** con el UUID del usuario y los datos de un producto obtenido en el paso anterior.
 
 ```json
 {
@@ -150,14 +151,28 @@ Pedidos empieza vacío tras reiniciar su base. El servicio local actual permite 
       "productId": "{{product_id}}",
       "productSku": "PROD-001",
       "productName": "Laptop Lenovo ThinkPad",
-      "unitPrice": 899.90,
+      "unitPrice": 1200.00,
       "quantity": 1
     }
   ]
 }
 ```
 
-El precio del ejemplo es ilustrativo. Para reproducir el catálogo, copia `sku`, `nombre` y `precio_venta` del mismo producto que elegiste. Espera `201`. Luego consulta **GET `{{base_url}}/api/v1/orders?page=0&size=5`** y busca el pedido en `content`. Esta prueba deja un registro en la base local.
+`productSku` y `unitPrice` deben coincidir con `sku` y `precio_venta` del catálogo (de lo contrario, `409`). El nombre se toma del catálogo. Espera `201` y guarda `id` como `order_id` e `items[0].id` como `item_id`.
+
+| Método | Ruta | Cuerpo | Quién |
+| --- | --- | --- | --- |
+| GET | `/api/v1/orders?page=0&size=5` | | Todos; CLIENTE ve solo los suyos |
+| GET | `/api/v1/orders/user/{{user_id}}` | | Dueño, ADMIN, OPERADOR |
+| GET | `/api/v1/orders/{{order_id}}` | | Dueño, ADMIN, OPERADOR |
+| PUT | `/api/v1/orders/{{order_id}}` | `observations` e `items` como al crear | Dueño, ADMIN, OPERADOR |
+| PATCH | `/api/v1/orders/{{order_id}}/status` | `{"status":"CONFIRMED"}` | ADMIN, OPERADOR; el dueño solo puede cancelar |
+| POST | `/api/v1/orders/{{order_id}}/items` | Un ítem como los de `items` | Dueño, ADMIN, OPERADOR |
+| PATCH | `/api/v1/orders/{{order_id}}/items/{{item_id}}` | `{"quantity":2}` | Dueño, ADMIN, OPERADOR |
+| DELETE | `/api/v1/orders/{{order_id}}/items/{{item_id}}` | | Dueño, ADMIN, OPERADOR |
+| DELETE | `/api/v1/orders/{{order_id}}` | | ADMIN (`204`, borrado lógico) |
+
+Los ítems y las observaciones solo se pueden modificar en estado `PENDING`. Los cambios de estado válidos son `PENDING` → `CONFIRMED` o `CANCELLED`, y `CONFIRMED` → `COMPLETED` o `CANCELLED`. Solo se eliminan pedidos `PENDING` o `CANCELLED`. Confirmar un pedido descuenta el stock de todos sus ítems (o de ninguno, con `409` si no alcanza) y cancelar un pedido confirmado lo devuelve.
 
 ## 7. Interpretar errores comunes
 

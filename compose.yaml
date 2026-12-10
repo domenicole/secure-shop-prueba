@@ -104,11 +104,17 @@ services:
       SPRING_DATASOURCE_USERNAME: order_app
       SPRING_DATASOURCE_PASSWORD: ${ORDER_DB_PASSWORD:?Configura ORDER_DB_PASSWORD en .env}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      USER_SERVICE_URL: http://users:3001
+      PRODUCT_SERVICE_URL: http://products:8000
     depends_on:
       order-db:
         condition: service_healthy
+      users:
+        condition: service_healthy
+      products:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/v1/orders?size=1"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
       interval: 15s
       timeout: 5s
       start_period: 30s
