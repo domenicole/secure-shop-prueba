@@ -28,6 +28,8 @@ Introduce los valores en el panel de Render. En las URL, reemplaza los dominios 
 | Productos | `USER_SERVICE_URL` | `https://secure-shop-users.onrender.com`, sin el sufijo `/api/v1` |
 | Pedidos | `SPRING_DATASOURCE_URL` | Por ejemplo, `jdbc:mysql://HOST:3306/order_db?sslMode=VERIFY_IDENTITY`, según el proveedor |
 | Pedidos | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Usuario y contraseña de MySQL |
+| Pedidos | `USER_SERVICE_URL` | La misma URL que en Productos |
+| Pedidos | `PRODUCT_SERVICE_URL` | Dirección interna que Render muestra para `secure-shop-products`, con `http://` y el puerto `8000` |
 
 Agrega la misma URL de callback a los URI de redirección autorizados del cliente en Google Cloud. El token de Gmail debe corresponder a la cuenta remitente y al cliente OAuth configurado. El Blueprint activa MFA por correo, genera `JWT_SECRET` y conecta los servicios a sus bases PostgreSQL. El primer despliegue de usuarios crea el rol `CLIENTE` para habilitar el registro.
 

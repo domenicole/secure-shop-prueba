@@ -23,6 +23,12 @@ http:
       rule: PathRegexp(`^/api/v1/orders(/|$)`)
       service: orders
 
+    orders-health:
+      entryPoints: [web]
+      rule: Path(`/api/v1/health/orders`)
+      middlewares: [orders-health-path]
+      service: orders
+
     frontend:
       entryPoints: [web]
       rule: PathPrefix(`/`) && !Path(`/api`) && !PathPrefix(`/api/`)
@@ -31,6 +37,9 @@ http:
 
   middlewares:
     products-health-path:
+      replacePath:
+        path: /health
+    orders-health-path:
       replacePath:
         path: /health
 

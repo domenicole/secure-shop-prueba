@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db
 
 from app.crud.product import (
+    adjust_stock,
     create_product,
     delete_product,
     get_product,
@@ -32,6 +33,7 @@ from app.schemas.product import (
     ProductCreate,
     ProductRead,
     ProductUpdate,
+    StockAdjustRequest,
 )
 
 from app.security.dependencies import (
@@ -81,6 +83,44 @@ def create_product_endpoint(
         raise HTTPException(
             status_code=409,
             detail=("Ya existe un producto " "con ese SKU"),
+        )
+
+
+# ============================================================
+# AJUSTAR STOCK (lo usa Pedidos al confirmar o cancelar)
+# ADMIN / OPERADOR
+# ============================================================
+
+
+@router.post(
+    "/stock/adjust",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def adjust_stock_endpoint(
+    payload: StockAdjustRequest,
+    _current_user: AuthenticatedUser = Depends(require_roles(*PRODUCT_WRITE_ROLES)),
+    db: Session = Depends(get_db),
+):
+
+    failed_id = adjust_stock(
+        db,
+        payload.items,
+    )
+
+    if failed_id:
+
+        product = get_product(
+            db,
+            failed_id,
+        )
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Stock insuficiente para {product.sku}: disponible {product.stock}"
+                if product and product.estado
+                else f"El producto {failed_id} no está disponible"
+            ),
         )
 
 

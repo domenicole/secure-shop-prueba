@@ -2,7 +2,6 @@ package ec.edu.espe.order.service;
 
 import ec.edu.espe.order.dto.*;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.UUID;
@@ -14,9 +13,9 @@ public interface OrderService {
     OrderResponse findById(UUID id);
     OrderResponse replace(UUID id, ReplaceOrderRequest request);
     OrderResponse changeStatus(UUID id, UpdateOrderStatusRequest request);
+    OrderResponse cancelPending(UUID id);
     OrderResponse addItem(UUID orderId, CreateOrderItemRequest request);
     OrderResponse changeItemQuantity(UUID orderId, UUID itemId, UpdateItemQuantityRequest request);
     OrderResponse removeItem(UUID orderId, UUID itemId);
     void softDelete(UUID id);
-    //completar estudiantes :) x bonificación
 }

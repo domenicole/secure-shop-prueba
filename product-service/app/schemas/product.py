@@ -31,6 +31,15 @@ class ProductUpdate(BaseModel):
     estado: bool | None = None
 
 
+class StockAdjustment(BaseModel):
+    product_id: UUID
+    delta: int
+
+
+class StockAdjustRequest(BaseModel):
+    items: list[StockAdjustment] = Field(min_length=1, max_length=100)
+
+
 class ProductRead(ProductBase):
     id: UUID
     fecha_creacion: datetime

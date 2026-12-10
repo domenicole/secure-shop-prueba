@@ -77,6 +77,12 @@ http:
       rule: PathRegexp(`^/api/v1/orders(/|$)`)
       service: orders
 
+    orders-health:
+      entryPoints: [web]
+      rule: Path(`/api/v1/health/orders`)
+      middlewares: [orders-health-path]
+      service: orders
+
     frontend:
       entryPoints: [web]
       rule: PathPrefix(`/`) && !Path(`/api`) && !PathPrefix(`/api/`)
@@ -85,6 +91,9 @@ http:
 
   middlewares:
     products-health-path:
+      replacePath:
+        path: /health
+    orders-health-path:
       replacePath:
         path: /health
 
@@ -180,10 +189,10 @@ docker compose ps
 curl.exe -f http://localhost:8088/ping
 curl.exe -f http://localhost:8088/api/v1/health
 curl.exe -f http://localhost:8088/api/v1/health/products
-curl.exe -f "http://localhost:8088/api/v1/orders?page=0&size=5"
+curl.exe -f http://localhost:8088/api/v1/health/orders
 ~~~
 
-Las cuatro solicitudes deben responder con `200`. Abre [SecureShop](http://localhost:8088/auth/login) para probar la interfaz. Si obtienes `502`, revisa `docker compose logs --tail 100 gateway users products orders frontend` y comprueba que el nombre y el puerto interno del destino coincidan con Compose.
+Las cuatro solicitudes deben responder con `200`. Las rutas de pedidos requieren un token Bearer. Abre [SecureShop](http://localhost:8088/auth/login) para probar la interfaz. Si obtienes `502`, revisa `docker compose logs --tail 100 gateway users products orders frontend` y comprueba que el nombre y el puerto interno del destino coincidan con Compose.
 
 ## 7. Habilitar el retorno de Google OAuth
 
@@ -196,7 +205,7 @@ GOOGLE_REDIRECT_URI=http://localhost:8088/api/v1/auth/google/callback
 
 Si ya tenías un `CORS_ORIGINS` explícito para la URL anterior, actualízalo también. Después de editar `.env`, aplica el cambio con `docker compose up -d --wait`. Usuarios conserva la gestión de OAuth, JWT, roles y MFA. Traefik reenvía el encabezado `Authorization` a los servicios.
 
-El gateway actual está configurado para uso local. Pedidos acepta llamadas sin JWT en su implementación actual. Antes de exponerlo a Internet, hace falta validar la identidad y los permisos sobre cada pedido.
+El gateway actual está configurado para uso local. Pedidos valida el JWT contra Usuarios y comprueba el precio y el SKU de cada ítem contra Productos.
 
 ## 8. Preparar los datos iniciales
 

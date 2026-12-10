@@ -39,7 +39,9 @@ jobs:
           curl --fail --silent --show-error --max-time 15 http://localhost:8088/auth/login -o /dev/null
           curl --fail --silent --show-error --max-time 15 http://localhost:8088/api/v1/health
           curl --fail --silent --show-error --max-time 15 http://localhost:8088/api/v1/health/products
-          curl --fail --silent --show-error --max-time 15 'http://localhost:8088/api/v1/orders?size=1'
+          curl --fail --silent --show-error --max-time 15 http://localhost:8088/api/v1/health/orders
+          # Pedidos debe rechazar solicitudes sin token
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 http://localhost:8088/api/v1/orders)" = 401
 
       - name: Show service logs on failure
         if: failure()
