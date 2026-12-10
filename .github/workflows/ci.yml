@@ -37,6 +37,7 @@ jobs:
   compose:
     name: Build and smoke test
     needs: order-tests
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
