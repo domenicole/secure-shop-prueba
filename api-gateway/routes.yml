@@ -21,6 +21,7 @@ http:
     orders:
       entryPoints: [web]
       rule: PathRegexp(`^/api/v1/orders(/|$)`)
+      middlewares: [orders-ratelimit]
       service: orders
 
     orders-health:
@@ -36,6 +37,11 @@ http:
       service: frontend
 
   middlewares:
+    orders-ratelimit:
+      rateLimit:
+        average: 10
+        period: 1s
+        burst: 20
     products-health-path:
       replacePath:
         path: /health

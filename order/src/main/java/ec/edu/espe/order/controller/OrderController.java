@@ -1,5 +1,6 @@
 package ec.edu.espe.order.controller;
 
+import ec.edu.espe.order.audit.AuditLogger;
 import ec.edu.espe.order.client.UserClient;
 import ec.edu.espe.order.dto.*;
 import ec.edu.espe.order.entity.OrderStatus;
@@ -28,6 +29,7 @@ import java.util.UUID;
 public class OrderController {
     private final OrderService service;
     private final UserClient userClient;
+    private final AuditLogger audit;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -39,7 +41,9 @@ public class OrderController {
             }
             userClient.requireActiveUser(request.getUserId());
         }
-        return service.create(request);
+        OrderResponse order = service.create(request);
+        audit.orderCreated(user, order);
+        return order;
     }
 
     @GetMapping
@@ -78,14 +82,17 @@ public class OrderController {
     public OrderResponse changeStatus(@RequestAttribute(AuthInterceptor.USER_ATTRIBUTE) AuthenticatedUser user,
                                       @PathVariable UUID id,
                                       @Valid @RequestBody UpdateOrderStatusRequest request) {
-        requireAccess(user, id);
+        OrderStatus previous = requireAccess(user, id).getStatus();
+        OrderResponse updated;
         if (user.isStaff()) {
-            return service.changeStatus(id, request);
-        }
-        if (request.getStatus() != OrderStatus.CANCELLED) {
+            updated = service.changeStatus(id, request);
+        } else if (request.getStatus() != OrderStatus.CANCELLED) {
             throw new BussinessException(HttpStatus.FORBIDDEN, "Solo puede cancelar sus órdenes");
+        } else {
+            updated = service.cancelPending(id);
         }
-        return service.cancelPending(id);
+        audit.statusChanged(user, id, previous, updated.getStatus());
+        return updated;
     }
 
     @PostMapping("/{id}/items")
@@ -123,6 +130,7 @@ public class OrderController {
             throw new BussinessException(HttpStatus.FORBIDDEN, "Solo ADMIN puede eliminar órdenes");
         }
         service.softDelete(id);
+        audit.orderDeleted(user, id);
     }
 
     /** Una orden ajena responde 404, igual que una inexistente, para no revelar que existe. */

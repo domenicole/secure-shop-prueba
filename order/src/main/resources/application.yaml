@@ -1,6 +1,19 @@
 spring:
   application:
     name: order
+  web:
+    error:
+      include-stacktrace: never
+      include-exception: false
+      include-message: never
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
 
 app:
   user-service-url: ${USER_SERVICE_URL:http://127.0.0.1:3001}
