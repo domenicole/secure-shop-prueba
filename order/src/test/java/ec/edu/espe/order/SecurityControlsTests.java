@@ -123,6 +123,7 @@ class SecurityControlsTests {
         doThrow(new DataIntegrityViolationException(
                 "could not execute statement [Duplicate entry for key 'uq_order_item'] [insert into order_items]; SQL [n/a]"))
                 .when(repository).save(any());
+        long before = repository.count();
 
         String body = mvc.perform(authorized(post(ORDERS), "token", newOrder()))
                 .andExpect(status().isConflict())
@@ -130,6 +131,7 @@ class SecurityControlsTests {
 
         assertThat(body).doesNotContain("SQL").doesNotContain("uq_").doesNotContain("Exception")
                 .doesNotContain("order_items");
+        assertThat(repository.count()).isEqualTo(before);
     }
 
     private String createOrder() throws Exception {
