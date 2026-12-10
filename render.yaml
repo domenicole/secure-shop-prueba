@@ -1,0 +1,144 @@
+services:
+  - type: web
+    name: secure-shop-frontend
+    runtime: docker
+    rootDir: sakai-react
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    region: oregon
+    plan: starter
+    autoDeployTrigger: checksPass
+    healthCheckPath: /auth/login
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: NEXT_PUBLIC_USERS_API_URL
+        sync: false
+
+  - type: web
+    name: secure-shop-users
+    runtime: docker
+    rootDir: ms-users-nestjs
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    region: oregon
+    plan: starter
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/v1/health
+    initialDeployHook: node dist/database/bootstrap-client-role.js
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: secure-shop-users-db
+          property: host
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        fromDatabase:
+          name: secure-shop-users-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: secure-shop-users-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: secure-shop-users-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: AUTH_FRONTEND_URL
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_SENDER_EMAIL
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: EMAIL_MFA_ENABLED
+        value: "true"
+
+  - type: pserv
+    name: secure-shop-products
+    runtime: docker
+    rootDir: product-service
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    region: oregon
+    plan: starter
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DB_HOST
+        fromDatabase:
+          name: secure-shop-products-db
+          property: host
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        fromDatabase:
+          name: secure-shop-products-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: secure-shop-products-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: secure-shop-products-db
+          property: password
+      - key: USER_SERVICE_URL
+        sync: false
+
+  - type: pserv
+    name: secure-shop-orders
+    runtime: docker
+    rootDir: order
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    region: oregon
+    plan: starter
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SERVER_PORT
+        value: "8080"
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_JPA_HIBERNATE_DDL_AUTO
+        value: update
+
+databases:
+  - name: secure-shop-users-db
+    databaseName: users_db
+    user: users_app
+    postgresMajorVersion: "18"
+    region: oregon
+    plan: basic-256mb
+    ipAllowList: []
+
+  - name: secure-shop-products-db
+    databaseName: product_db
+    user: product_app
+    postgresMajorVersion: "16"
+    region: oregon
+    plan: basic-256mb
+    ipAllowList: []

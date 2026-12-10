@@ -1,0 +1,53 @@
+http:
+  routers:
+    users:
+      entryPoints: [web]
+      rule: >-
+        Path(`/api/v1/health`) ||
+        PathRegexp(`^/api/v1/(auth|users|roles|modulos|menus|user-roles)(/|$)`)
+      service: users
+
+    products:
+      entryPoints: [web]
+      rule: PathRegexp(`^/api/v1/(products|categories|product-categories)(/|$)`)
+      service: products
+
+    products-health:
+      entryPoints: [web]
+      rule: Path(`/api/v1/health/products`)
+      middlewares: [products-health-path]
+      service: products
+
+    orders:
+      entryPoints: [web]
+      rule: PathRegexp(`^/api/v1/orders(/|$)`)
+      service: orders
+
+    frontend:
+      entryPoints: [web]
+      rule: PathPrefix(`/`) && !Path(`/api`) && !PathPrefix(`/api/`)
+      priority: 1
+      service: frontend
+
+  middlewares:
+    products-health-path:
+      replacePath:
+        path: /health
+
+  services:
+    users:
+      loadBalancer:
+        servers:
+          - url: http://users:3001
+    products:
+      loadBalancer:
+        servers:
+          - url: http://products:8000
+    orders:
+      loadBalancer:
+        servers:
+          - url: http://orders:8080
+    frontend:
+      loadBalancer:
+        servers:
+          - url: http://frontend:3000

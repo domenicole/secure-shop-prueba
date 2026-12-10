@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+/usuarios-demo.txt
+/credentials/
+client_secret_*.json

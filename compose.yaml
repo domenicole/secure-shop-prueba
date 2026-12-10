@@ -1,0 +1,154 @@
+name: secureshop
+
+services:
+  users-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: users_app
+      POSTGRES_PASSWORD: ${USERS_DB_PASSWORD:?Configura USERS_DB_PASSWORD en .env}
+    volumes:
+      - users-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  product-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: product_db
+      POSTGRES_USER: product_app
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:?Configura PRODUCT_DB_PASSWORD en .env}
+    volumes:
+      - product-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  order-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: order_db
+      MYSQL_USER: order_app
+      MYSQL_PASSWORD: ${ORDER_DB_PASSWORD:?Configura ORDER_DB_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${ORDER_DB_ROOT_PASSWORD:?Configura ORDER_DB_ROOT_PASSWORD en .env}
+    volumes:
+      - order-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=tcp -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 20
+
+  users:
+    build: ./ms-users-nestjs
+    environment:
+      NODE_ENV: ${USERS_NODE_ENV:-development}
+      PORT: 3001
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${GATEWAY_PORT:-8088},http://127.0.0.1:${GATEWAY_PORT:-8088}}
+      DB_HOST: users-db
+      DB_PORT: 5432
+      DB_DATABASE: users_db
+      DB_USERNAME: users_app
+      DB_PASSWORD: ${USERS_DB_PASSWORD:?Configura USERS_DB_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET en .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:${GATEWAY_PORT:-8088}/api/v1/auth/google/callback}
+      AUTH_FRONTEND_URL: ${AUTH_FRONTEND_URL:-http://localhost:${GATEWAY_PORT:-8088}}
+      GMAIL_SENDER_EMAIL: ${GMAIL_SENDER_EMAIL:-}
+      GMAIL_REFRESH_TOKEN: ${GMAIL_REFRESH_TOKEN:-}
+      DEMO_ACCESS_CODE: ${DEMO_ACCESS_CODE:-}
+      EMAIL_MFA_ENABLED: ${EMAIL_MFA_ENABLED:-false}
+    depends_on:
+      users-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  products:
+    build: ./product-service
+    environment:
+      DB_HOST: product-db
+      DB_PORT: 5432
+      DB_NAME: product_db
+      DB_USER: product_app
+      DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?Configura PRODUCT_DB_PASSWORD en .env}
+      USER_SERVICE_URL: http://users:3001
+      ENABLE_SEED: ${PRODUCT_ENABLE_SEED:-false}
+    depends_on:
+      product-db:
+        condition: service_healthy
+      users:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+
+  orders:
+    build: ./order
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://order-db:3306/order_db?allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: order_app
+      SPRING_DATASOURCE_PASSWORD: ${ORDER_DB_PASSWORD:?Configura ORDER_DB_PASSWORD en .env}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      order-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/v1/orders?size=1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./sakai-react
+      args:
+        NEXT_PUBLIC_USERS_API_URL: /api/v1
+    depends_on:
+      users:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/auth/login').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+
+  gateway:
+    build: ./api-gateway
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8088}:8088"
+    depends_on:
+      frontend:
+        condition: service_healthy
+      users:
+        condition: service_healthy
+      products:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
+volumes:
+  users-data:
+  product-data:
+  order-data:
