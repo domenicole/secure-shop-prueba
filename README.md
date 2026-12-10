@@ -220,8 +220,8 @@ docker run --rm -v "$PWD/order:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -B
 | `SecurityControlsTests` | Token expirado, auditoría con actor y `requestId`, sin tokens en logs, `X-Request-Id` malicioso, errores sin detalles de BD |
 | `IntegrityTests` | Creación válida, datos inválidos sin escrituras, CHECK aplicado directamente en la BD, reversión de transacciones y Productos caído |
 
-Cada prueba que rechaza una operación comprueba después que `orders` y `order_items` no cambiaron.
-El CI (`.github/workflows/ci.yml`) ejecuta estas pruebas en cada pull request antes de construir y probar el entorno con Compose.
+Las pruebas de `IntegrityTests` y `SecurityControlsTests` que rechazan una operación comprueban después que la base de datos no cambió.
+El CI (`.github/workflows/ci.yml`) ejecuta estas pruebas en cada pull request, antes de integrar. El build y la prueba del entorno con Compose corren al integrar en `main`.
 
 ## Restricción de la base de datos verificada a mano
 
@@ -235,6 +235,7 @@ docker compose exec order-db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u order_a
 ## Seguridad
 
 - Matriz STRIDE con 19 amenazas, CWE, controles, evidencias y pruebas: [`docs/STRIDE.md`](docs/STRIDE.md).
+- Evidencias: resultado de las pruebas automatizadas en [`docs/evidencias/pruebas-automatizadas.md`](docs/evidencias/pruebas-automatizadas.md) y controles verificados sobre el entorno completo en [`docs/evidencias/controles-manuales.md`](docs/evidencias/controles-manuales.md).
 - Zero Trust: la identidad sale del token verificado en cada solicitud, nunca del cuerpo.
 - Mínimo privilegio: roles por operación y cuenta `order_app` sin DDL.
 - Defensa en profundidad: validaciones en el backend y CHECK, FK y UNIQUE en la BD.
