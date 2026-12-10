@@ -4,8 +4,8 @@
 
 | Integrante | Aportes |
 |---|---|
-| Doménica Nicole Villagómez Freire (Dome) | Microservicio de Órdenes: operaciones, JWT verificado en cada solicitud, roles y acceso por orden, precios desde el catálogo y ajuste de stock. Esquema de la BD (`order/db/schema.sql`) con PK, FK, NOT NULL, UNIQUE y CHECK, y cuenta `order_app` con mínimo privilegio. Seed de órdenes por la API. Pruebas de integridad (`IntegrityTests`): validación, restricción directa en la BD, reversión de transacciones y dependencias caídas. README. |
-| Saray Adriana Cañarte Galarza (Saray) | Modelado de amenazas STRIDE (`docs/STRIDE.md`). Auditoría (`AuditLogger`) con actor y `requestId`, `RequestIdFilter` contra inyección en logs, errores sin detalles internos y límites de paginación. Rate limit en el gateway. Pruebas de seguridad (`SecurityControlsTests`), `mvn test` en el CI y evidencias sobre el entorno completo. |
+| Doménica Nicole Villagómez Freire | Microservicio de Órdenes: operaciones, JWT verificado en cada solicitud, roles y acceso por orden, precios desde el catálogo y ajuste de stock. Esquema de la BD (`order/db/schema.sql`) con PK, FK, NOT NULL, UNIQUE y CHECK, y cuenta `order_app` con mínimo privilegio. Seed de órdenes por la API. Pruebas de integridad (`IntegrityTests`): validación, restricción directa en la BD, reversión de transacciones y dependencias caídas. README. |
+| Saray Adriana Cañarte Galarza | Modelado de amenazas STRIDE (`docs/STRIDE.md`). Auditoría (`AuditLogger`) con actor y `requestId`, `RequestIdFilter` contra inyección en logs, errores sin detalles internos y límites de paginación. Rate limit en el gateway. Pruebas de seguridad (`SecurityControlsTests`), `mvn test` en el CI y evidencias sobre el entorno completo. |
 
 ## Requisitos
 
