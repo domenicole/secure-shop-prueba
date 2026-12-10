@@ -1,23 +1,11 @@
 # SecureShop: microservicio de Órdenes
 
-SecureShop es una tienda en línea dividida en microservicios, con un API Gateway (Traefik) como punto de entrada:
-
-| Servicio | Tecnología | Base de datos | Responsabilidad |
-|---|---|---|---|
-| Usuarios (`users`) | NestJS | PostgreSQL (`users_db`) | Registro, login, JWT y roles |
-| Productos (`products`) | FastAPI | PostgreSQL (`product_db`) | Catálogo, precios y stock |
-| Órdenes (`orders`) | Spring Boot 4, Java 21 | MySQL 8.4 (`order_db`) | Órdenes, ítems y ajuste de stock |
-| Gateway (`gateway`) | Traefik | | Enruta `/api/v1/*` y limita la frecuencia de `/api/v1/orders` |
-
-Este repositorio entrega el microservicio de Órdenes, su modelado de amenazas STRIDE y los controles de seguridad
-verificables. La matriz completa está en [`docs/STRIDE.md`](docs/STRIDE.md).
-
 ## Integrantes y aportes
 
 | Integrante | Aportes |
 |---|---|
-| Doménica Nicole Villagómez Freire (Dome) | Microservicio de Órdenes: operaciones, JWT verificado en cada solicitud, roles y acceso por orden, precios desde el catálogo y ajuste de stock. Esquema de la BD (`order/db/schema.sql`) con PK, FK, NOT NULL, UNIQUE y CHECK, y cuenta `order_app` con mínimo privilegio. Seed de órdenes por la API. Pruebas de integridad (`IntegrityTests`): validación, restricción directa en la BD, reversión de transacciones y dependencias caídas. README. |
-| Saray | Modelado de amenazas STRIDE (`docs/STRIDE.md`). Auditoría (`AuditLogger`) con actor y `requestId`, `RequestIdFilter` contra inyección en logs, errores sin detalles internos y límites de paginación. Rate limit en el gateway. Pruebas de seguridad (`SecurityControlsTests`), `mvn test` en el CI y evidencias sobre el entorno completo. |
+| Doménica Nicole Villagómez Freire | Microservicio de Órdenes: operaciones, JWT verificado en cada solicitud, roles y acceso por orden, precios desde el catálogo y ajuste de stock. Esquema de la BD (`order/db/schema.sql`) con PK, FK, NOT NULL, UNIQUE y CHECK, y cuenta `order_app` con mínimo privilegio. Seed de órdenes por la API. Pruebas de integridad (`IntegrityTests`): validación, restricción directa en la BD, reversión de transacciones y dependencias caídas. README. |
+| Saray Adriana Cañarte Galarza | Modelado de amenazas STRIDE (`docs/STRIDE.md`). Auditoría (`AuditLogger`) con actor y `requestId`, `RequestIdFilter` contra inyección en logs, errores sin detalles internos y límites de paginación. Rate limit en el gateway. Pruebas de seguridad (`SecurityControlsTests`), `mvn test` en el CI y evidencias sobre el entorno completo. |
 
 ## Requisitos
 
@@ -223,14 +211,6 @@ docker run --rm -v "$PWD/order:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -B
 Cada prueba que rechaza una operación comprueba después que `orders` y `order_items` no cambiaron.
 El CI (`.github/workflows/ci.yml`) ejecuta estas pruebas en cada pull request antes de construir y probar el entorno con Compose.
 
-## Restricción de la base de datos verificada a mano
-
-Con el entorno levantado, la cuenta de la aplicación no puede borrar tablas ni insertar cantidades inválidas:
-
-```bash
-docker compose exec order-db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u order_app order_db -e "DROP TABLE orders"'
-# ERROR 1142 (42000): DROP command denied to user 'order_app'@'localhost' for table 'orders'
-```
 
 ## Seguridad
 
