@@ -2,6 +2,7 @@ package ec.edu.espe.order.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -15,6 +16,10 @@ import java.util.UUID;
         },
         indexes = @Index(name = "idx_order_item_product_id", columnList = "product_id")
 )
+// Mismas restricciones que order/db/schema.sql, para que también existan en la BD de pruebas.
+@Check(name = "chk_items_quantity", constraints = "quantity > 0")
+@Check(name = "chk_items_unit_price", constraints = "unit_price >= 0")
+@Check(name = "chk_items_subtotal", constraints = "subtotal >= 0")
 @Getter
 @Setter
 @NoArgsConstructor
