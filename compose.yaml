@@ -122,6 +122,27 @@ services:
       start_period: 30s
       retries: 5
 
+  # Seed de órdenes por la API: docker compose --profile seed run --rm orders-seed
+  orders-seed:
+    image: node:22-alpine
+    profiles: [seed]
+    working_dir: /seed
+    volumes:
+      - ./order/seed:/seed:ro
+    environment:
+      API_URL: http://gateway:8088
+      SEED_ADMIN_USER: ${SEED_ADMIN_USER:-jperez}
+      SEED_OPERATOR_USER: ${SEED_OPERATOR_USER:-amendoza}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      DEMO_ACCESS_CODE: ${DEMO_ACCESS_CODE:-}
+    command: ["node", "seed-orders.mjs"]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      gateway:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./sakai-react
